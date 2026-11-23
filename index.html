@@ -154,7 +154,7 @@ select{font-size:13px;padding:8px 11px;border-radius:var(--r-sm);border:1.5px so
         <div class="fg full"><label>Week ending date</label><input type="date" id="f_date"/></div>
         <div class="form-section" style="color:var(--red)">Financial</div>
         <div class="fg"><label>Revenue ($)</label><input type="number" id="f_revenue" placeholder="0.00" step="0.01" min="0"/></div>
-        <div class="fg"><label>Gross Profit ($)</label><input type="number" id="f_gp" placeholder="0.00" step="0.01" min="0"/></div>
+        <div class="fg"><label>Net Profit After Payroll Burdens &amp; Daily Pay Fee ($)</label><input type="number" id="f_gp" placeholder="0.00" step="0.01" min="0"/></div>
         <div class="fg"><label>Avg Pay Rate ($/hr)</label><input type="number" id="f_pay" placeholder="0.00" step="0.01" min="0"/></div>
         <div class="fg"><label>Avg Bill Rate ($/hr)</label><input type="number" id="f_bill" placeholder="0.00" step="0.01" min="0"/></div>
         <div class="form-section" style="color:var(--red)">Activity</div>
@@ -288,7 +288,7 @@ function render() {
     '<div class="section-label">Financial Performance</div>' +
     '<div class="grid grid-auto">' +
       metricCard('Revenue', f$(w.revenue), trendHtml(w.revenue, p?.revenue, f$), ' card-blue') +
-      metricCard('Gross Profit', f$(w.gp), trendHtml(w.gp, p?.gp, f$), ' card-blue') +
+      metricCard('Net Profit After Payroll Burdens & Daily Pay Fee', f$(w.gp), trendHtml(w.gp, p?.gp, f$), ' card-blue') +
       metricCard('Avg Pay Rate', f$2(w.pay), trendHtml(w.pay, p?.pay, f$2, false)) +
       metricCard('Avg Bill Rate', f$2(w.bill), trendHtml(w.bill, p?.bill, f$2)) +
     '</div>' +
@@ -394,7 +394,7 @@ function saveWeek() {
 
 function exportCSV() {
   if (!weeks.length) { alert('No data to export.'); return; }
-  const headers = ['Week Ending','Revenue','Gross Profit','Net Margin (%)','True Gross Margin (%)','Markup (%)','Avg Pay Rate','Avg Bill Rate','Clients Billed','Paid Providers','Available Hours','Booked Hours','Billed Hours','Fill Rate (%)','Checking Balance','Reserve Balance'];
+  const headers = ['Week Ending','Revenue','Net Profit After Payroll Burdens & Daily Pay Fee','Net Margin (%)','True Gross Margin (%)','Markup (%)','Avg Pay Rate','Avg Bill Rate','Clients Billed','Paid Providers','Available Hours','Booked Hours','Billed Hours','Fill Rate (%)','Checking Balance','Reserve Balance'];
   const rows = weeks.map(w => {
     const fl = w.avail ? ((+(w.booked||0))/(+(w.avail||0))*100).toFixed(1) : '';
     const gm = w.revenue ? ((+(w.gp||0))/(+(w.revenue||0))*100).toFixed(1) : '';
@@ -439,7 +439,7 @@ function importCSV(input) {
     const headers = parseRow(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g,''));
     // Map header names to field keys
     const colMap = {
-      weekending: 'date', revenue: 'revenue', grossprofitgp: 'gp', grossprofit: 'gp',
+      weekending: 'date', revenue: 'revenue', grossprofitgp: 'gp', grossprofit: 'gp', netprofitafterpayrollburdensdailypayfee: 'gp',
       avgpayrate: 'pay', avgbillrate: 'bill',
       clientsbilled: 'clients', paidproviders: 'providers',
       availablehours: 'avail', bookedhours: 'booked', billedhours: 'billed',
