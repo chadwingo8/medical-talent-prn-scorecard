@@ -53,6 +53,7 @@ select{font-size:13px;padding:8px 11px;border-radius:var(--r-sm);border:1.5px so
 .card-teal{border-top:3px solid var(--teal)}
 .card-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-500);margin-bottom:6px}
 .card-value{font-size:26px;font-weight:700;color:var(--gray-900);line-height:1.1;margin-bottom:5px}
+.card-note{font-size:11px;color:var(--gray-500);margin-bottom:4px}
 .trend{font-size:11px;font-weight:500;display:flex;align-items:center;gap:3px}
 .up{color:var(--teal)}.down{color:var(--coral)}.flat{color:var(--gray-500)}
 
@@ -247,6 +248,15 @@ function grossMargin(w) {
   return r === 0 ? null : (g / r) * 100;
 }
 
+function trueGrossMargin(w) {
+  const b = +(w.bill || 0), y = +(w.pay || 0);
+  return (b === 0 || w.pay === '' || w.pay == null) ? null : ((b - y) / b) * 100;
+}
+function markup(w) {
+  const b = +(w.bill || 0), y = +(w.pay || 0);
+  return (y === 0 || w.bill === '' || w.bill == null) ? null : ((b - y) / y) * 100;
+}
+
 function trendHtml(curr, prev, fmt, higherBetter = true) {
   if (prev == null || prev === '' || curr == null || curr === '') return '';
   const d = +curr - +prev;
@@ -263,6 +273,8 @@ function render() {
   const w = weeks[ci], p = weeks[ci + 1];
   const fl = fillRate(w), pfl = p ? fillRate(p) : null;
   const gm = grossMargin(w), pgm = p ? grossMargin(p) : null;
+  const tgm = trueGrossMargin(w), ptgm = p ? trueGrossMargin(p) : null;
+  const mu = markup(w), pmu = p ? markup(p) : null;
 
   document.getElementById('wkHeading').textContent = 'Week ending ' + fDateS(w.date);
   document.getElementById('wkSub').textContent = fDate(w.date);
@@ -277,9 +289,14 @@ function render() {
     '<div class="grid grid-auto">' +
       metricCard('Revenue', f$(w.revenue), trendHtml(w.revenue, p?.revenue, f$), ' card-blue') +
       metricCard('Gross Profit', f$(w.gp), trendHtml(w.gp, p?.gp, f$), ' card-blue') +
-      metricCard('Gross Margin', fPct(gm), trendHtml(gm, pgm, n => fPct(n))) +
       metricCard('Avg Pay Rate', f$2(w.pay), trendHtml(w.pay, p?.pay, f$2, false)) +
       metricCard('Avg Bill Rate', f$2(w.bill), trendHtml(w.bill, p?.bill, f$2)) +
+    '</div>' +
+    '<div class="section-label">Margins</div>' +
+    '<div class="grid grid-3">' +
+      metricCard('Net Margin', fPct(gm), '<div class="card-note">After payroll burden &amp; daily pay fee</div>' + trendHtml(gm, pgm, n => fPct(n))) +
+      metricCard('True Gross Margin', fPct(tgm), '<div class="card-note">(Bill − Pay) ÷ Bill</div>' + trendHtml(tgm, ptgm, n => fPct(n))) +
+      metricCard('Markup', fPct(mu), '<div class="card-note">(Bill − Pay) ÷ Pay</div>' + trendHtml(mu, pmu, n => fPct(n))) +
     '</div>' +
     '<div class="section-label">Activity</div>' +
     '<div class="grid grid-auto">' +
@@ -377,11 +394,12 @@ function saveWeek() {
 
 function exportCSV() {
   if (!weeks.length) { alert('No data to export.'); return; }
-  const headers = ['Week Ending','Revenue','Gross Profit','Gross Margin (%)','Avg Pay Rate','Avg Bill Rate','Clients Billed','Paid Providers','Available Hours','Booked Hours','Billed Hours','Fill Rate (%)','Checking Balance','Reserve Balance'];
+  const headers = ['Week Ending','Revenue','Gross Profit','Net Margin (%)','True Gross Margin (%)','Markup (%)','Avg Pay Rate','Avg Bill Rate','Clients Billed','Paid Providers','Available Hours','Booked Hours','Billed Hours','Fill Rate (%)','Checking Balance','Reserve Balance'];
   const rows = weeks.map(w => {
     const fl = w.avail ? ((+(w.booked||0))/(+(w.avail||0))*100).toFixed(1) : '';
     const gm = w.revenue ? ((+(w.gp||0))/(+(w.revenue||0))*100).toFixed(1) : '';
-    return [w.date, w.revenue||'', w.gp||'', gm, w.pay||'', w.bill||'', w.clients||'', w.providers||'', w.avail||'', w.booked||'', w.billed||'', fl, w.checking||'', w.reserve||''];
+    const tgm = trueGrossMargin(w), mu = markup(w);
+    return [w.date, w.revenue||'', w.gp||'', gm, tgm == null ? '' : tgm.toFixed(1), mu == null ? '' : mu.toFixed(1), w.pay||'', w.bill||'', w.clients||'', w.providers||'', w.avail||'', w.booked||'', w.billed||'', fl, w.checking||'', w.reserve||''];
   });
   const csv = [headers, ...rows].map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
   const blob = new Blob([csv], {type: 'text/csv'});
